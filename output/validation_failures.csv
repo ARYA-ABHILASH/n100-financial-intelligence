@@ -1,0 +1,7 @@
+rule,severity,table,message
+DQ-03,WARNING,cashflow,8 missing values found
+DQ-03,WARNING,companies,9 missing values found
+DQ-03,WARNING,documents,52 missing values found
+DQ-03,WARNING,financial_ratios,169 missing values found
+DQ-03,WARNING,profitandloss,231 missing values found
+DQ-03,WARNING,prosandcons,6 missing values found

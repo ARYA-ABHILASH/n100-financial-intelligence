@@ -1,0 +1,13 @@
+table_name,rows_loaded,status
+analysis,20,SUCCESS
+balancesheet,1312,SUCCESS
+cashflow,1187,SUCCESS
+companies,92,SUCCESS
+documents,1585,SUCCESS
+financial_ratios,1183,SUCCESS
+market_cap,551,SUCCESS
+peer_groups,55,SUCCESS
+profitandloss,1276,SUCCESS
+prosandcons,16,SUCCESS
+sectors,91,SUCCESS
+stock_prices,5519,SUCCESS
