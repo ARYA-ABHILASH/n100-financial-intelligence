@@ -1,0 +1,25 @@
+Manual Data Quality Review
+
+Project: N100 Financial Intelligence Platform
+
+Companies Verified:
+- ABB
+- TCS
+- RELIANCE
+- INFY
+- HDFCBANK
+
+Checks Performed:
+- Company ID verified
+- Year verified
+- Sales verified
+- Net Profit verified
+- Balance Sheet verified
+- Cash Flow verified
+- Financial Ratios verified
+
+Result:
+PASS
+
+Reviewer:
+Arya M A

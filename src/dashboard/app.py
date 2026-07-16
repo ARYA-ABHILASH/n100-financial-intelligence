@@ -1,77 +1,127 @@
 import streamlit as st
 import pandas as pd
-from pathlib import Path
 
-# ----------------------------------------
-# Page Configuration
-# ----------------------------------------
+import company
+import screener
+import sector
+import analytics
+
 st.set_page_config(
-    page_title="N100 Financial Intelligence",
+    page_title="N100 Financial Intelligence Platform",
     page_icon="📈",
     layout="wide"
 )
 
-st.title("📈 N100 Financial Intelligence Platform")
-st.markdown("---")
+st.sidebar.title("📈 N100 Financial Intelligence")
 
-# ----------------------------------------
-# Load Data
-# ----------------------------------------
-DATA = Path("output/ratios")
-
-try:
-    df = pd.read_csv(DATA / "final_kpi_table.csv")
-    df = df.drop_duplicates(subset=["company_id", "year"])
-except:
-    st.error("Cannot find final_kpi_table.csv")
-    st.stop()
-
-# ----------------------------------------
-# KPI Cards
-# ----------------------------------------
-companies = df["company_id"].nunique()
-records = len(df)
-avg_health = round(df["health_score"].mean(), 2)
-avg_roe = round(df["roe_calculated"].mean(), 2)
-
-c1, c2, c3, c4 = st.columns(4)
-
-c1.metric("Companies", companies)
-c2.metric("Financial Records", records)
-c3.metric("Average Health Score", avg_health)
-c4.metric("Average ROE", f"{avg_roe}%")
-
-st.markdown("---")
-
-# ----------------------------------------
-# Company Selector
-# ----------------------------------------
-company = st.selectbox(
-    "Select Company",
-    sorted(df["company_id"].unique())
-)
-
-company_df = df[df["company_id"] == company].sort_values("year")
-
-st.subheader(f"{company} Financial Performance")
-
-st.dataframe(
-    company_df[
-        [
-            "year",
-            "sales",
-            "net_profit",
-            "roe_calculated",
-            "roce_calculated",
-            "health_score",
-        ]
+page = st.sidebar.radio(
+    "Navigation",
+    [
+        "🏠 Home",
+        "🏢 Company Analysis",
+        "💹 Investment Screeners",
+        "🏭 Sector Analysis",
+        "📊 Analytics"
     ]
 )
 
-st.line_chart(
-    company_df.set_index("year")["sales"]
-)
+# ==========================
+# HOME PAGE
+# ==========================
+if page == "🏠 Home":
 
-st.line_chart(
-    company_df.set_index("year")["health_score"]
-)
+    companies = pd.read_csv("data/processed/companies.csv")
+    rankings = pd.read_csv("output/rankings/company_rankings.csv")
+
+    st.title("📈 N100 Financial Intelligence Platform")
+
+    st.markdown(
+        """
+        ### Financial Analytics Dashboard
+
+        Analyze companies using financial ratios, rankings,
+        investment screeners and trend analytics.
+        """
+    )
+
+    st.markdown("---")
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Companies",
+        len(companies)
+    )
+
+    col2.metric(
+        "Ranked Companies",
+        len(rankings)
+    )
+
+    col3.metric(
+        "Highest Health Score",
+        round(rankings["health_score"].max(),2)
+    )
+
+    col4.metric(
+        "Average Health Score",
+        round(rankings["health_score"].mean(),2)
+    )
+
+    st.markdown("---")
+
+    st.subheader("🏆 Top 10 Ranked Companies")
+
+    top10 = rankings.sort_values(
+        "health_score",
+        ascending=False
+    ).head(10)
+
+    st.dataframe(
+        top10,
+        use_container_width=True
+    )
+
+    st.markdown("---")
+
+    st.subheader("Project Modules")
+
+    st.success("✔ Company Analysis")
+
+    st.success("✔ Financial Rankings")
+
+    st.success("✔ Investment Screeners")
+
+    st.success("✔ Sector Comparison")
+
+    st.success("✔ Revenue Trend Analysis")
+
+    st.success("✔ Cash Flow Trend Analysis")
+
+# ==========================
+# COMPANY PAGE
+# ==========================
+
+elif page == "🏢 Company Analysis":
+    company.show()
+
+# ==========================
+# SCREENER
+# ==========================
+
+elif page == "💹 Investment Screeners":
+    screener.show()
+
+# ==========================
+# SECTOR
+# ==========================
+
+elif page == "🏭 Sector Analysis":
+    sector.show()
+
+# ==========================
+# ANALYTICS
+# ==========================
+
+elif page == "📊 Analytics":
+    analytics.show()
