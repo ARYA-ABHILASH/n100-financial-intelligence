@@ -1,10 +1,12 @@
 import streamlit as st
 import pandas as pd
+import plotly.express as px
+from pathlib import Path
+from streamlit_option_menu import option_menu
 
-import company
-import screener
-import sector
-import analytics
+# -------------------------------------------------------
+# PAGE CONFIG
+# -------------------------------------------------------
 
 st.set_page_config(
     page_title="N100 Financial Intelligence Platform",
@@ -12,116 +14,268 @@ st.set_page_config(
     layout="wide"
 )
 
-st.sidebar.title("📈 N100 Financial Intelligence")
+# -------------------------------------------------------
+# LOAD DATA
+# -------------------------------------------------------
 
-page = st.sidebar.radio(
-    "Navigation",
-    [
-        "🏠 Home",
-        "🏢 Company Analysis",
-        "💹 Investment Screeners",
-        "🏭 Sector Analysis",
-        "📊 Analytics"
-    ]
+DATA = Path("output/analytics/financial_analytics.csv")
+
+if not DATA.exists():
+    st.error("financial_analytics.csv not found.")
+    st.stop()
+
+df = pd.read_csv(DATA)
+
+latest = (
+    df.sort_values("investment_score", ascending=False)
+      .drop_duplicates("company_id")
+)
+# Safe helper function
+def get_col(column, default=0):
+    if column in latest.columns:
+        return latest[column]
+    return pd.Series([default] * len(latest))
+# -------------------------------------------------------
+# CSS
+# -------------------------------------------------------
+
+st.markdown("""
+<style>
+
+.main{
+    background:#0E1117;
+}
+
+.block-container{
+    padding-top:1rem;
+}
+
+div[data-testid="metric-container"]{
+    background:#1c1f26;
+    border-radius:12px;
+    padding:15px;
+    border:1px solid #30363d;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+# -------------------------------------------------------
+# TITLE
+# -------------------------------------------------------
+
+st.title("📈 N100 Financial Intelligence Platform")
+
+# -------------------------------------------------------
+# MENU
+# -------------------------------------------------------
+
+selected = option_menu(
+    menu_title=None,
+    options=[
+        "Dashboard",
+        "Companies",
+        "Sector",
+        "Screener",
+        "Analytics"
+    ],
+    icons=[
+        "house",
+        "building",
+        "diagram-3",
+        "search",
+        "graph-up"
+    ],
+    orientation="horizontal"
 )
 
-# ==========================
-# HOME PAGE
-# ==========================
-if page == "🏠 Home":
+# =======================================================
+# DASHBOARD
+# =======================================================
+if selected == "Dashboard":
 
-    companies = pd.read_csv("data/processed/companies.csv")
-    rankings = pd.read_csv("output/rankings/company_rankings.csv")
+    st.header("📊 Market Overview")
 
-    st.title("📈 N100 Financial Intelligence Platform")
+    total = latest["company_id"].nunique()
 
-    st.markdown(
-        """
-        ### Financial Analytics Dashboard
+    recommendation = get_col("recommendation", "")
 
-        Analyze companies using financial ratios, rankings,
-        investment screeners and trend analytics.
-        """
-    )
+    strong_buy = (recommendation == "⭐⭐ Strong Buy").sum()
+    buy = (recommendation == "⭐ Buy").sum()
+    hold = (recommendation == "Hold").sum()
+    avoid = (recommendation == "Avoid").sum()
 
-    st.markdown("---")
+    c1, c2, c3, c4, c5 = st.columns(5)
 
-    col1, col2, col3, col4 = st.columns(4)
+    c1.metric("🏢 Companies", total)
+    c2.metric("🟢 Strong Buy", strong_buy)
+    c3.metric("🔵 Buy", buy)
+    c4.metric("🟡 Hold", hold)
+    c5.metric("🔴 Avoid", avoid)
 
-    col1.metric(
-        "Companies",
-        len(companies)
-    )
+    st.divider()
 
-    col2.metric(
-        "Ranked Companies",
-        len(rankings)
-    )
+    left, right = st.columns([2, 1])
 
-    col3.metric(
-        "Highest Health Score",
-        round(rankings["health_score"].max(),2)
-    )
+    with left:
 
-    col4.metric(
-        "Average Health Score",
-        round(rankings["health_score"].mean(),2)
-    )
+        st.subheader("🏆 Top Investment Opportunities")
 
-    st.markdown("---")
+        top10 = latest.head(10)
 
-    st.subheader("🏆 Top 10 Ranked Companies")
+        fig = px.bar(
+            top10,
+            x="company_id",
+            y="investment_score",
+            color="recommendation",
+            text="investment_score",
+            template="plotly_dark"
+        )
 
-    top10 = rankings.sort_values(
-        "health_score",
-        ascending=False
-    ).head(10)
+        fig.update_layout(height=500)
+
+        st.plotly_chart(fig, use_container_width=True)
+
+    with right:
+
+        st.subheader("Recommendation Distribution")
+
+        pie = px.pie(
+            latest,
+            names="recommendation",
+            hole=0.6,
+            template="plotly_dark"
+        )
+
+        pie.update_traces(textposition="inside")
+
+        st.plotly_chart(pie, use_container_width=True)
+
+    st.divider()
+
+    columns = [
+        "company_id",
+        "investment_score",
+        "recommendation"
+    ]
+
+    for c in [
+        "financial_risk_score",
+        "growth_score",
+        "cashflow_score"
+    ]:
+        if c in latest.columns:
+            columns.append(c)
 
     st.dataframe(
-        top10,
-        use_container_width=True
+        top10[columns],
+        use_container_width=True,
+        hide_index=True
+    )
+# =======================================================
+# COMPANY PAGE
+# =======================================================
+elif selected == "Companies":
+
+    st.header("🏢 Company Analysis")
+
+    company = st.selectbox(
+        "Select Company",
+        sorted(latest.company_id.unique())
     )
 
-    st.markdown("---")
+    data = latest[latest.company_id == company]
 
-    st.subheader("Project Modules")
+    row = data.iloc[0]
 
-    st.success("✔ Company Analysis")
+    c1, c2, c3 = st.columns(3)
 
-    st.success("✔ Financial Rankings")
+    c1.metric(
+        "Investment Score",
+        row.get("investment_score", "-")
+    )
 
-    st.success("✔ Investment Screeners")
+    c2.metric(
+        "Recommendation",
+        row.get("recommendation", "-")
+    )
 
-    st.success("✔ Sector Comparison")
+    c3.metric(
+        "Risk Score",
+        row.get("financial_risk_score", "-")
+    )
 
-    st.success("✔ Revenue Trend Analysis")
+    st.divider()
 
-    st.success("✔ Cash Flow Trend Analysis")
+    st.dataframe(
+        data,
+        use_container_width=True,
+        hide_index=True
+    )
+# =======================================================
+# SECTOR PAGE
+# =======================================================
 
-# ==========================
-# COMPANY PAGE
-# ==========================
+elif selected=="Sector":
 
-elif page == "🏢 Company Analysis":
-    company.show()
+    st.header("🏭 Sector Analysis")
 
-# ==========================
+    st.info("Sector dashboard coming next.")
+
+# =======================================================
 # SCREENER
-# ==========================
+# =======================================================
+elif selected == "Screener":
 
-elif page == "💹 Investment Screeners":
-    screener.show()
+    st.header("🔎 Investment Screener")
 
-# ==========================
-# SECTOR
-# ==========================
+    minimum = st.slider(
+        "Minimum Investment Score",
+        0,
+        100,
+        70
+    )
 
-elif page == "🏭 Sector Analysis":
-    sector.show()
+    recommendation = st.selectbox(
+        "Recommendation",
+        [
+            "All",
+            "⭐⭐ Strong Buy",
+            "⭐ Buy",
+            "Hold",
+            "Avoid"
+        ]
+    )
 
-# ==========================
+    filtered = latest[
+        latest["investment_score"] >= minimum
+    ]
+
+    if recommendation != "All":
+        filtered = filtered[
+            filtered["recommendation"] == recommendation
+        ]
+
+    st.dataframe(
+        filtered,
+        use_container_width=True,
+        hide_index=True
+    )
+# =======================================================
 # ANALYTICS
-# ==========================
+# =======================================================
+elif selected == "Analytics":
 
-elif page == "📊 Analytics":
-    analytics.show()
+    st.header("📊 Financial Analytics")
+
+    st.subheader("Summary")
+
+    st.write(latest.describe(include="all"))
+
+    st.divider()
+
+    st.dataframe(
+        latest,
+        use_container_width=True,
+        hide_index=True
+    )
